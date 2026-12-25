@@ -2,6 +2,14 @@
 
 SentraAI is a customer complaint desk. Customers report a problem and follow its progress on a public portal. Your team works through complaints in a shared workspace that sorts them, tracks their deadlines and updates live.
 
+![The team overview, with open complaints sorted by deadline](docs/images/overview.png)
+
+**Recent update, 25-12-2026:** version 2.0 is a full rebuild with accounts and roles, a customer portal, live deadlines, analytics and a new design. See [what changed](CHANGELOG.md).
+
+## Why it exists
+
+Complaints that arrive in inboxes and spreadsheets get lost, answered twice or answered late. SentraAI gives each one an owner, a priority and a deadline from the moment it arrives, and lets the customer see where it stands without having to ask.
+
 ## What it does
 
 **For customers**
@@ -24,6 +32,31 @@ SentraAI is a customer complaint desk. Customers report a problem and follow its
 - Manage people and roles, deadline rules, saved replies and the audit log.
 
 **AI is optional.** With an OpenAI key, new complaints are analysed by AI, and drafts and summaries use it too. Without one, or if OpenAI is down, built-in keyword rules do the same jobs. Nothing is ever sent to a customer automatically.
+
+## How a complaint moves
+
+1. **It arrives.** A customer fills in the portal form, or an agent logs it after a call or email. It gets a reference such as `SNT-8FH88U5H`.
+2. **It is sorted.** The category, severity, mood and legal risk are worked out, and similar complaints are linked. Fraud, safety and legal cases alert the admins at once.
+3. **The clock starts.** The deadline comes from the category and priority, using rules an admin can change.
+4. **The team works on it.** Agents assign it, reply and leave notes. The customer sees replies live on the tracking page.
+5. **It is resolved or escalated.** A missed deadline raises it to Critical and alerts the assignee and admins. Once it is resolved, the customer can rate the outcome, or reply to reopen it.
+
+## Screenshots
+
+| Customer portal | Board, dark theme |
+| --- | --- |
+| ![The form customers use to report a problem](docs/images/customer-portal.png) | ![Complaints as cards in columns by status](docs/images/board-dark.png) |
+
+![Analytics with volume, speed, deadlines and ratings](docs/images/analytics.png)
+
+## Who can do what
+
+| | Viewer | Agent | Admin |
+| --- | :---: | :---: | :---: |
+| Read complaints and analytics | ✓ | ✓ | ✓ |
+| Reply, assign, change and export complaints | | ✓ | ✓ |
+| Manage people, rules and saved replies | | | ✓ |
+| Read the audit log and delete complaints | | | ✓ |
 
 ## Try it
 
@@ -71,6 +104,14 @@ See [DEPLOYMENT.md](DEPLOYMENT.md). With Docker, it is one command once the sett
 - **Your data:** old complaints are upgraded the first time version 2 connects to the database. Back it up first. Version 1 didn't record who sent a complaint, so customers can't track those.
 - **Your settings:** the same `backend/.env` works for local use. Production also needs `JWT_SECRET`. See `backend/.env.example`.
 - **The API:** staff endpoints now need a signed-in account. Customers submit to `POST /api/public/complaints`, and `PUT /api/complaints/:id` is now `PATCH`.
+
+## Security
+
+- Passwords are stored as salted scrypt hashes, and sessions use cookies that scripts can't read.
+- Every staff request is checked against the person's current role. Deactivating someone signs them out at once.
+- Customers need both the reference and the matching email address. Notes and triage are never sent to them.
+- Sign-ins, submissions and lookups are rate limited, and requests from other websites are refused.
+- Sign-ins, exports, deletions and changes to complaints, people and settings are recorded in the audit log.
 
 ## How it is built
 

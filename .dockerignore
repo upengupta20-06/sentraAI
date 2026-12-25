@@ -7,3 +7,4 @@ backend/tests
 frontend/src/tests
 *.md
 *.bat
+docs
