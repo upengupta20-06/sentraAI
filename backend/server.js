@@ -1,113 +1,72 @@
-require("dotenv").config();
-
-
-
-const express = require("express");
-
-const cors = require("cors");
-
 const http = require("http");
+const mongoose = require("mongoose");
+const config = require("./config");
+const logger = require("./config/logger");
+const { connectDB } = require("./database");
+const { createApp } = require("./app");
+const { isAllowedOrigin } = require("./middleware/security");
+const { prepareDatabase, ensureFirstAdmin } = require("./services/bootstrap");
+const { backgroundIdle } = require("./services/complaints");
+const { startRealtime, stopRealtime } = require("./services/realtime");
+const { startSlaMonitor } = require("./services/slaMonitor");
+const ai = require("./ai/client");
 
-const { Server } = require("socket.io");
+const RETRY_MS = 5000;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let stopping = false;
 
-
-const connectDB = require("./database");
-
-
-
-const app = express();
-
-const server = http.createServer(app);
-
-const io = new Server(server, {
-
-  cors: {
-
-    origin: "*",
-
-    methods: ["GET", "POST"]
-
+async function connectWithRetry() {
+  while (!stopping) {
+    try {
+      await connectDB();
+      await prepareDatabase();
+      await ensureFirstAdmin();
+      logger.info("MongoDB connected");
+      return;
+    } catch (error) {
+      logger.error(`MongoDB is not available (${error.message}). Trying again in 5 seconds.`);
+      await mongoose.disconnect().catch(() => {});
+      await wait(RETRY_MS);
+    }
   }
+}
 
-});
+async function start() {
+  const server = http.createServer(createApp());
+  startRealtime(server, isAllowedOrigin);
 
-
-
-// ✅ CONNECT DATABASE
-
-connectDB();
-
-
-
-app.use(cors({ origin: true })); // Allow all origins explicitly
-
-app.use(express.json());
-
-
-
-// 📝 Simple Request Logger
-
-app.use((req, res, next) => {
-
-  console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${req.url}`);
-
-  next();
-
-});
-
-
-
-// WebSocket connection handling
-
-io.on('connection', (socket) => {
-
-  console.log('🔌 Client connected:', socket.id);
-
-  
-
-  socket.on('disconnect', () => {
-
-    console.log('🔌 Client disconnected:', socket.id);
-
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(config.port, resolve);
   });
+  logger.info(`SentraAI is listening on port ${config.port}`);
+  logger.info(ai.isEnabled() ? `AI analysis uses ${config.openaiModel}` : "No OpenAI key set. Using rules-based analysis.");
 
-  
+  await connectWithRetry();
+  const stopMonitor = startSlaMonitor();
 
-  socket.on('join-dashboard', () => {
+  const shutdown = async (signal) => {
+    if (stopping) return;
+    stopping = true;
+    logger.info(`${signal} received, shutting down`);
+    setTimeout(() => process.exit(1), 10000).unref();
+    stopMonitor();
+    // Closing Socket.IO also closes the HTTP server underneath it.
+    await stopRealtime();
+    await backgroundIdle();
+    await mongoose.disconnect();
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}
 
-    socket.join('dashboard');
-
-    console.log('📊 Client joined dashboard room');
-
+if (require.main === module) {
+  start().catch((error) => {
+    logger.fatal(error.code === "EADDRINUSE" ? `Port ${config.port} is already in use.` : error);
+    process.exit(1);
   });
+}
 
-});
-
-
-
-// Make io available to routes
-
-app.set('io', io);
-
-
-
-// routes
-
-const complaintRoutes = require("./routes/complaintRoutes");
-
-app.use("/api/complaints", complaintRoutes);
-
-
-
-// start server
-
-const PORT = process.env.PORT || 5000;
-
-server.listen(PORT, () => {
-
-  console.log(`Server running on port ${PORT} 🚀`);
-
-  console.log(`WebSocket server ready for real-time updates`);
-
-});
+module.exports = { start };
