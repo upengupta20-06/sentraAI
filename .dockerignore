@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+backend/tests
+frontend/src/tests
+*.md
+*.bat
+docs

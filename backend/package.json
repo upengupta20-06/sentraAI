@@ -1,29 +1,43 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "database.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js",
-    "dev": "nodemon server.js",
-    "setup": "npm install express mongoose dotenv cors openai axios @xenova/transformers nodemon"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "name": "sentraai-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SentraAI API: complaint intake, triage, SLA tracking and live updates",
+  "main": "server.js",
   "type": "commonjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo": "node scripts/demo.js",
+    "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "clear-db": "node scripts/clearDatabase.js",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
+  },
+  "license": "ISC",
   "dependencies": {
-    "@xenova/transformers": "^2.17.2",
-    "axios": "^1.14.0",
+    "compression": "^1.8.2",
+    "cookie": "^2.0.2",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "dotenv": "^17.3.1",
-    "express": "^5.2.1",
-    "mongoose": "^9.3.3",
-    "openai": "^6.33.0",
-    "socket.io": "^4.8.3"
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6",
+    "openai": "^6.49.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "mongodb-memory-server": "^12.1.0",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2"
   }
 }

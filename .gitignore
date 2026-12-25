@@ -1,14 +1,17 @@
-# node
+# dependencies
 node_modules/
 
-# env files
+# environment files
 .env
+.env.*
+!.env.example
 
 # logs
-npm-debug.log*
+*.log
 
-# build
+# build output
 build/
+dist/
 
 # OS
 .DS_Store
