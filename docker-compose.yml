@@ -1,0 +1,30 @@
+# Runs the app and its database: docker compose up -d --build
+# Settings come from backend/.env. Copy backend/.env.example to create it.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: backend/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/sentraai
+      PORT: "5000"
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    # No ports are published, so only the app can reach the database.
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  mongo-data:
